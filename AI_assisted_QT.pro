@@ -1,0 +1,11 @@
+QT += widgets
+
+TARGET = ImageProcessorApp
+TEMPLATE = app
+
+SOURCES += \
+    main.cpp \
+    MainWindow.cpp
+
+HEADERS += \
+    MainWindow.h
