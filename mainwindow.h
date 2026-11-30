@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QImage>
 #include <QResizeEvent>
+#include <QCloseEvent>
 
 class MainWindow : public QMainWindow
 {
@@ -19,22 +20,29 @@ public:
 
 protected:
     void resizeEvent(QResizeEvent *event) override;
+    void closeEvent(QCloseEvent *event) override;
 
 private slots:
     void onOpen();
     void onSave();
     void onExit();
+    void onGrayscale();
+    void onResetImage();
 
 private:
     void setupCentralCanvas();
     void updateCanvasPixmap();
+    void updateActionStates();
+    bool maybeSaveBeforeProceed();
     void createActions();
     void createMenus();
     void createToolBars();
 
-    // 影像預覽畫布
+    // 影像資料與修改狀態
     QLabel *m_canvasLabel = nullptr;
+    QImage m_originalImage;
     QImage m_currentImage;
+    bool m_isModified = false;
 
     // 選單
     QMenu *m_fileMenu = nullptr;
@@ -44,10 +52,12 @@ private:
     // 工具列
     QToolBar *m_mainToolBar = nullptr;
 
-    // 核心 QAction
+    // 核心與擴充 QAction
     QAction *m_openAction = nullptr;
     QAction *m_saveAction = nullptr;
     QAction *m_exitAction = nullptr;
+    QAction *m_grayscaleAction = nullptr;
+    QAction *m_resetAction = nullptr;
 };
 
 #endif // MAINWINDOW_H

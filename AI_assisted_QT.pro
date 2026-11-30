@@ -1,5 +1,7 @@
 QT += widgets
 
+CONFIG += c++17
+
 TARGET = ImageProcessorApp
 TEMPLATE = app
 

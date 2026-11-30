@@ -15,7 +15,7 @@ CC            = gcc
 CXX           = g++
 DEFINES       = -DUNICODE -D_UNICODE -DWIN32 -DMINGW_HAS_SECURE_API=1 -DQT_QML_DEBUG -DQT_NO_DEBUG -DQT_WIDGETS_LIB -DQT_GUI_LIB -DQT_CORE_LIB -DQT_NEEDS_QMAIN
 CFLAGS        = -fno-keep-inline-dllexport -O2 -Wall -Wextra -Wextra $(DEFINES)
-CXXFLAGS      = -fno-keep-inline-dllexport -O2 -Wall -Wextra -Wextra -fexceptions -mthreads $(DEFINES)
+CXXFLAGS      = -fno-keep-inline-dllexport -O2 -std=gnu++1z -Wall -Wextra -Wextra -fexceptions -mthreads $(DEFINES)
 INCPATH       = -I../../../AI_assisted_QT -I. -IC:/Qt/6.11.2/mingw_64/include -IC:/Qt/6.11.2/mingw_64/include/QtWidgets -IC:/Qt/6.11.2/mingw_64/include/QtGui -IC:/Qt/6.11.2/mingw_64/include/QtCore -Irelease -I/include -IC:/Qt/6.11.2/mingw_64/mkspecs/win32-g++ 
 LINKER      =        g++
 LFLAGS        =        -Wl,-s -Wl,-subsystem,windows -mthreads
@@ -103,7 +103,7 @@ compiler_moc_predefs_make_all: release/moc_predefs.h
 compiler_moc_predefs_clean:
 	-$(DEL_FILE) release\moc_predefs.h
 release/moc_predefs.h: C:/Qt/6.11.2/mingw_64/mkspecs/features/data/dummy.cpp
-	g++ -fno-keep-inline-dllexport -O2 -Wall -Wextra -Wextra -dM -E -o release\moc_predefs.h C:\Qt\6.11.2\mingw_64\mkspecs\features\data\dummy.cpp
+	g++ -fno-keep-inline-dllexport -O2 -std=gnu++1z -Wall -Wextra -Wextra -dM -E -o release\moc_predefs.h C:\Qt\6.11.2\mingw_64\mkspecs\features\data\dummy.cpp
 
 compiler_moc_header_make_all: release/moc_MainWindow.cpp
 compiler_moc_header_clean:
@@ -323,9 +323,10 @@ release/moc_MainWindow.cpp: ../../MainWindow.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/qtextdocument.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QImage \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QResizeEvent \
+		C:/Qt/6.11.2/mingw_64/include/QtGui/QCloseEvent \
 		release/moc_predefs.h \
 		C:/Qt/6.11.2/mingw_64/bin/moc.exe
-	C:\Qt\6.11.2\mingw_64\bin\moc.exe $(DEFINES) --include C:/Users/user/Desktop/EEX/AI_assisted_QT/build/Desktop_Qt_6_11_2_MinGW_64_bit_Debug/release/moc_predefs.h -IC:/Qt/6.11.2/mingw_64/mkspecs/win32-g++ -IC:/Users/user/Desktop/EEX/AI_assisted_QT -IC:/Qt/6.11.2/mingw_64/include -IC:/Qt/6.11.2/mingw_64/include/QtWidgets -IC:/Qt/6.11.2/mingw_64/include/QtGui -IC:/Qt/6.11.2/mingw_64/include/QtCore -I. -IC:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++ -IC:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/x86_64-w64-mingw32 -IC:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/backward -IC:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include -IC:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include-fixed -IC:/Qt/Tools/mingw1310_64/x86_64-w64-mingw32/include ..\..\MainWindow.h -o release\moc_MainWindow.cpp
+	C:\Qt\6.11.2\mingw_64\bin\moc.exe $(DEFINES) --include C:/Users/user/Documents/GitHub/AI_assisted_QT/build/Desktop_Qt_6_11_2_MinGW_64_bit_Debug/release/moc_predefs.h -IC:/Qt/6.11.2/mingw_64/mkspecs/win32-g++ -IC:/Users/user/Documents/GitHub/AI_assisted_QT -IC:/Qt/6.11.2/mingw_64/include -IC:/Qt/6.11.2/mingw_64/include/QtWidgets -IC:/Qt/6.11.2/mingw_64/include/QtGui -IC:/Qt/6.11.2/mingw_64/include/QtCore -I. -IC:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++ -IC:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/x86_64-w64-mingw32 -IC:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/backward -IC:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include -IC:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include-fixed -IC:/Qt/Tools/mingw1310_64/x86_64-w64-mingw32/include ..\..\MainWindow.h -o release\moc_MainWindow.cpp
 
 compiler_moc_objc_header_make_all:
 compiler_moc_objc_header_clean:
@@ -560,6 +561,7 @@ release/main.o: ../../main.cpp ../../MainWindow.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/qtextdocument.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QImage \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QResizeEvent \
+		C:/Qt/6.11.2/mingw_64/include/QtGui/QCloseEvent \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QApplication \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qapplication.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o release\main.o ..\..\main.cpp
@@ -779,6 +781,7 @@ release/MainWindow.o: ../../MainWindow.cpp ../../MainWindow.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/qtextdocument.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QImage \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QResizeEvent \
+		C:/Qt/6.11.2/mingw_64/include/QtGui/QCloseEvent \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QMenuBar \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qmenubar.h \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QStatusBar \
@@ -799,9 +802,9 @@ release/MainWindow.o: ../../MainWindow.cpp ../../MainWindow.h \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qdialogbuttonbox.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QPixmap \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QKeySequence \
-		C:/Qt/6.11.2/mingw_64/include/QtGui/QIcon \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QStyle \
-		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qstyle.h
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qstyle.h \
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QSizePolicy
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o release\MainWindow.o ..\..\MainWindow.cpp
 
 release/moc_MainWindow.o: release/moc_MainWindow.cpp 
