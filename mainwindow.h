@@ -26,6 +26,11 @@ private slots:
     void onOpen();
     void onSave();
     void onExit();
+
+    void onFlipHorizontal();
+    void onFlipVertical();
+    void onFlipBoth();
+    void onRotateClockwise90();
     void onGrayscale();
     void onResetImage();
 
@@ -56,6 +61,11 @@ private:
     QAction *m_openAction = nullptr;
     QAction *m_saveAction = nullptr;
     QAction *m_exitAction = nullptr;
+
+    QAction *m_flipHAction = nullptr;
+    QAction *m_flipVAction = nullptr;
+    QAction *m_flipBothAction = nullptr;
+    QAction *m_rotate90Action = nullptr;
     QAction *m_grayscaleAction = nullptr;
     QAction *m_resetAction = nullptr;
 };
