@@ -1,14 +1,18 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include <array>
 #include <QMainWindow>
 #include <QAction>
 #include <QMenu>
 #include <QToolBar>
 #include <QLabel>
 #include <QImage>
+#include <QDialog>
 #include <QResizeEvent>
 #include <QCloseEvent>
+
+class HistogramDialog;
 
 class MainWindow : public QMainWindow
 {
@@ -33,8 +37,16 @@ private slots:
     void onRotateClockwise90();
     void onGrayscale();
     void onResetImage();
+    void onHistogram();
 
 private:
+    struct HistogramStats {
+        std::array<int, 256> bins{};
+        int totalPixels = 0;
+        int maxBinCount = 0;
+        QString sourceTitle;
+    };
+
     void setupCentralCanvas();
     void updateCanvasPixmap();
     void updateActionStates();
@@ -43,21 +55,21 @@ private:
     void createMenus();
     void createToolBars();
 
-    // 影像資料與修改狀態
+    HistogramStats computeHistogram(const QImage &image, const QString &sourceTitle) const;
+    void syncHistogramDialog();
+
     QLabel *m_canvasLabel = nullptr;
     QImage m_originalImage;
     QImage m_currentImage;
+    QString m_currentFilePath;
     bool m_isModified = false;
 
-    // 選單
     QMenu *m_fileMenu = nullptr;
     QMenu *m_imageMenu = nullptr;
     QMenu *m_editMenu = nullptr;
 
-    // 工具列
     QToolBar *m_mainToolBar = nullptr;
 
-    // 核心與擴充 QAction
     QAction *m_openAction = nullptr;
     QAction *m_saveAction = nullptr;
     QAction *m_exitAction = nullptr;
@@ -68,6 +80,9 @@ private:
     QAction *m_rotate90Action = nullptr;
     QAction *m_grayscaleAction = nullptr;
     QAction *m_resetAction = nullptr;
+    QAction *m_histogramAction = nullptr;
+
+    HistogramDialog *m_histogramDialog = nullptr;
 };
 
 #endif // MAINWINDOW_H
