@@ -9,6 +9,9 @@
 #include <QLabel>
 #include <QImage>
 #include <QDialog>
+#include <QPoint>
+#include <QRect>
+#include <QEvent>
 #include <QResizeEvent>
 #include <QCloseEvent>
 
@@ -23,6 +26,7 @@ public:
     ~MainWindow() override = default;
 
 protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
 
@@ -38,6 +42,7 @@ private slots:
     void onGrayscale();
     void onResetImage();
     void onHistogram();
+    void onToggleCustomOrigin(bool checked);
 
 private:
     struct HistogramStats {
@@ -48,7 +53,12 @@ private:
     };
 
     void setupCentralCanvas();
+    void setupStatusBarWidgets();
     void updateCanvasPixmap();
+    QRect currentDisplayedImageRect() const;
+    bool mapWidgetPosToImagePixel(const QPoint &widgetPos, QPoint &outImagePos) const;
+    void updatePixelInfoAt(const QPoint &widgetPos, bool isClick);
+
     void updateActionStates();
     bool maybeSaveBeforeProceed();
     void createActions();
@@ -59,10 +69,18 @@ private:
     void syncHistogramDialog();
 
     QLabel *m_canvasLabel = nullptr;
+    QLabel *m_canvasPosLabel = nullptr;
+    QLabel *m_pixelInfoLabel = nullptr;
     QImage m_originalImage;
     QImage m_currentImage;
     QString m_currentFilePath;
     bool m_isModified = false;
+    bool m_hasLockedPixel = false;
+    QPoint m_lockedPixelPos;
+
+    // 活動三 (3) 對齊測試用：預設關閉（走 KeepAspectRatio 置中），勾選後以 m_customOrigin 為顯示原點
+    bool m_useCustomOrigin = false;
+    QPoint m_customOrigin{30, 10};
 
     QMenu *m_fileMenu = nullptr;
     QMenu *m_imageMenu = nullptr;
@@ -81,6 +99,7 @@ private:
     QAction *m_grayscaleAction = nullptr;
     QAction *m_resetAction = nullptr;
     QAction *m_histogramAction = nullptr;
+    QAction *m_customOriginAction = nullptr;
 
     HistogramDialog *m_histogramDialog = nullptr;
 };

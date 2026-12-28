@@ -1,17 +1,16 @@
 #include "MainWindow.h"
 
 #include <algorithm>
-#include <cmath>
-#include <initializer_list>
 #include <QMenuBar>
 #include <QStatusBar>
 #include <QFileDialog>
-#include <QFileInfo>
 #include <QMessageBox>
 #include <QPixmap>
 #include <QPainter>
 #include <QVBoxLayout>
 #include <QTransform>
+#include <QMouseEvent>
+#include <QColor>
 #include <QKeySequence>
 #include <QStyle>
 #include <QSizePolicy>
@@ -24,22 +23,15 @@ public:
     explicit HistogramViewWidget(QWidget *parent = nullptr)
         : QWidget(parent)
     {
-        setMinimumSize(760, 320);
+        setMinimumSize(460, 260);
     }
 
-    void setStats(const std::array<int, 256> &bins,
-                  int totalPixels,
-                  int maxCount,
-                  const QString &title,
-                  const QImage &sourceImage)
+    void setStats(const std::array<int, 256> &bins, int totalPixels, int maxCount, const QString &title)
     {
         m_bins = bins;
         m_totalPixels = totalPixels;
         m_maxCount = maxCount;
         m_title = title;
-        m_previewImage = sourceImage.isNull()
-                             ? QImage()
-                             : sourceImage.convertToFormat(QImage::Format_Grayscale8);
         update();
     }
 
@@ -52,116 +44,36 @@ protected:
         painter.setRenderHint(QPainter::Antialiasing, false);
         painter.fillRect(rect(), Qt::white);
 
-        // 1. 小尺寸影像（如 3x2 測試圖 A / 2x2 測試圖 B）在左側顯示像素網格
-        int histLeft = 68;
-        const bool showGrid = !m_previewImage.isNull()
-                              && m_previewImage.width() <= 16
-                              && m_previewImage.height() <= 16;
+        const int marginLeft = 44;
+        const int marginRight = 18;
+        const int marginTop = 36;
+        const int marginBottom = 38;
 
-        if (showGrid) {
-            const int cols = m_previewImage.width();
-            const int rows = m_previewImage.height();
-            const int cellSize = std::clamp(
-                std::min((width() / 4) / std::max(1, cols),
-                         (height() - 110) / std::max(1, rows)),
-                44,
-                84
-                );
-            const int gridW = cols * cellSize;
-            const int gridH = rows * cellSize;
-            const int gridX = 28;
-            const int gridY = std::max(36, (height() - gridH) / 2 - 12);
-
-            QFont gridFont = painter.font();
-            gridFont.setBold(true);
-            gridFont.setPointSize(std::clamp(cellSize / 3, 11, 18));
-            painter.setFont(gridFont);
-
-            for (int y = 0; y < rows; ++y) {
-                const uchar *row = m_previewImage.constScanLine(y);
-                for (int x = 0; x < cols; ++x) {
-                    const int g = static_cast<int>(row[x]);
-                    const QRect cell(gridX + x * cellSize, gridY + y * cellSize, cellSize, cellSize);
-                    painter.fillRect(cell, QColor(g, g, g));
-                    painter.setPen(QColor(220, 220, 220));
-                    painter.drawRect(cell);
-
-                    painter.setPen(g < 128 ? Qt::white : QColor(45, 50, 55));
-                    painter.drawText(cell, Qt::AlignCenter, QString::number(g));
-                }
-            }
-
-            QFont labelFont = painter.font();
-            labelFont.setBold(false);
-            labelFont.setPointSize(11);
-            painter.setFont(labelFont);
-            painter.setPen(QColor(60, 65, 70));
-            const QString shortName = m_title.isEmpty()
-                                          ? tr("測試圖")
-                                          : QFileInfo(m_title).fileName();
-            painter.drawText(QRect(gridX, gridY + gridH + 10, std::max(gridW + 40, 180), 26),
-                             Qt::AlignLeft | Qt::AlignVCenter,
-                             tr("%1 (%2×%3)").arg(shortName).arg(cols).arg(rows));
-
-            histLeft = gridX + gridW + 96;
-        }
-
-        // 2. 右側：寬敞的 L 型座標軸與直方圖
-        const int marginRight = 36;
-        const int marginTop = 48;
-        const int marginBottom = 60;
         const QRect plotRect(
-            histLeft,
+            marginLeft,
             marginTop,
-            std::max(180, width() - histLeft - marginRight),
-            std::max(90, height() - marginTop - marginBottom)
+            std::max(1, width() - marginLeft - marginRight),
+            std::max(1, height() - marginTop - marginBottom)
             );
 
-        QFont axisFont = painter.font();
-        axisFont.setBold(false);
-        axisFont.setPointSize(10);
-        painter.setFont(axisFont);
+        painter.setPen(QPen(Qt::black, 1));
+        painter.drawText(QRect(marginLeft, 6, plotRect.width(), 24),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         tr("%1 | 總像素: %2 | 最高柱: %3")
+                             .arg(m_title)
+                             .arg(m_totalPixels)
+                             .arg(m_maxCount));
 
-        painter.setPen(QColor(70, 75, 80));
-        painter.drawText(QRect(histLeft - 24, 10, 140, 26),
-                         Qt::AlignLeft | Qt::AlignVCenter, tr("像素數"));
-
-        // 僅繪製左軸與底軸
-        painter.drawLine(plotRect.topLeft(), plotRect.bottomLeft());
-        painter.drawLine(plotRect.bottomLeft(), plotRect.bottomRight());
+        painter.drawRect(plotRect);
 
         if (m_totalPixels <= 0 || m_maxCount <= 0) {
             painter.drawText(plotRect, Qt::AlignCenter, tr("無可統計的像素資料"));
             return;
         }
 
-        // Y 軸刻度：小計數顯示整數刻度，大計數顯示精簡刻度避免重疊
-        const int tickStep = (m_maxCount <= 6) ? 1 : std::max(1, m_maxCount / 4);
-        for (int v = 0; v <= m_maxCount; v += tickStep) {
-            const double ratio = static_cast<double>(v) / static_cast<double>(m_maxCount);
-            const int y = plotRect.bottom()
-                          - static_cast<int>(std::round(ratio * static_cast<double>(plotRect.height() - 4)));
-            painter.setPen(QColor(70, 75, 80));
-            painter.drawLine(plotRect.left() - 5, y, plotRect.left(), y);
-            painter.drawText(QRect(histLeft - 64, y - 11, 56, 22),
-                             Qt::AlignRight | Qt::AlignVCenter,
-                             QString::number(v));
-        }
-
-        // X 軸映射：讓 0、64、128、255 落在直方圖區間內且端點柱不被裁切
-        const int innerLeft = plotRect.left() + 8;
-        const int innerWidth = std::max(1, plotRect.width() - 24);
-        auto binX = [&](int bin) -> int {
-            const double ratio = static_cast<double>(bin) / 255.0;
-            return innerLeft + static_cast<int>(std::round(ratio * static_cast<double>(innerWidth)));
-        };
-
-        const int barWidth = showGrid
-                                 ? 10
-                                 : std::clamp(plotRect.width() / 256, 2, 6);
-
+        const double binWidth = static_cast<double>(plotRect.width()) / 256.0;
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(19, 118, 108));
+        painter.setBrush(QColor(60, 120, 200));
 
         for (int i = 0; i < 256; ++i) {
             const int count = m_bins[static_cast<size_t>(i)];
@@ -169,29 +81,33 @@ protected:
                 continue;
             }
 
-            const double ratio = static_cast<double>(count) / static_cast<double>(m_maxCount);
             const int barHeight = std::max(
-                2,
-                static_cast<int>(std::round(ratio * static_cast<double>(plotRect.height() - 4)))
+                1,
+                static_cast<int>(
+                    (static_cast<double>(count) / static_cast<double>(m_maxCount))
+                    * static_cast<double>(plotRect.height() - 2)
+                    )
                 );
-            const int x = binX(i) - (barWidth / 2);
+            const int x = plotRect.left() + static_cast<int>(i * binWidth);
+            const int w = std::max(1, static_cast<int>((i + 1) * binWidth) - x);
             const int y = plotRect.bottom() - barHeight;
-            painter.drawRect(x, y, barWidth, barHeight);
+
+            painter.drawRect(x, y, w, barHeight);
         }
 
-        // X 軸刻度對齊 0, 64, 128, 255
-        painter.setPen(QColor(70, 75, 80));
-        for (int tick : {0, 64, 128, 255}) {
-            const int x = binX(tick);
-            painter.drawLine(x, plotRect.bottom(), x, plotRect.bottom() + 5);
-            painter.drawText(QRect(x - 28, plotRect.bottom() + 8, 56, 22),
-                             Qt::AlignHCenter | Qt::AlignTop,
-                             QString::number(tick));
-        }
-
-        painter.drawText(QRect(plotRect.right() - 120, plotRect.bottom() + 30, 120, 24),
+        painter.setPen(Qt::black);
+        painter.drawText(QRect(0, plotRect.top() - 6, marginLeft - 6, 16),
                          Qt::AlignRight | Qt::AlignVCenter,
-                         tr("灰階值"));
+                         QString::number(m_maxCount));
+        painter.drawText(QRect(0, plotRect.bottom() - 10, marginLeft - 6, 16),
+                         Qt::AlignRight | Qt::AlignVCenter,
+                         QStringLiteral("0"));
+        painter.drawText(QRect(plotRect.left(), plotRect.bottom() + 4, 40, 20),
+                         Qt::AlignLeft, QStringLiteral("0"));
+        painter.drawText(QRect(plotRect.center().x() - 20, plotRect.bottom() + 4, 40, 20),
+                         Qt::AlignHCenter, QStringLiteral("128"));
+        painter.drawText(QRect(plotRect.right() - 40, plotRect.bottom() + 4, 40, 20),
+                         Qt::AlignRight, QStringLiteral("255"));
     }
 
 private:
@@ -199,7 +115,6 @@ private:
     int m_totalPixels = 0;
     int m_maxCount = 0;
     QString m_title;
-    QImage m_previewImage;
 };
 
 } // namespace
@@ -211,7 +126,7 @@ public:
         : QDialog(parent)
     {
         setWindowTitle(tr("灰階直方圖"));
-        resize(920, 380);
+        resize(560, 340);
 
         auto *layout = new QVBoxLayout(this);
         m_view = new HistogramViewWidget(this);
@@ -221,10 +136,9 @@ public:
     void updateHistogram(const std::array<int, 256> &bins,
                          int totalPixels,
                          int maxCount,
-                         const QString &title,
-                         const QImage &sourceImage)
+                         const QString &title)
     {
-        m_view->setStats(bins, totalPixels, maxCount, title, sourceImage);
+        m_view->setStats(bins, totalPixels, maxCount, title);
     }
 
 private:
@@ -238,6 +152,7 @@ MainWindow::MainWindow(QWidget *parent)
     resize(960, 640);
 
     setupCentralCanvas();
+    setupStatusBarWidgets();
     createActions();
     createMenus();
     createToolBars();
@@ -252,7 +167,151 @@ void MainWindow::setupCentralCanvas()
     m_canvasLabel->setAlignment(Qt::AlignCenter);
     m_canvasLabel->setText(tr("請由 File -> Open 載入影像"));
     m_canvasLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+    m_canvasLabel->setMouseTracking(true);
+    m_canvasLabel->installEventFilter(this);
     setCentralWidget(m_canvasLabel);
+}
+
+void MainWindow::setupStatusBarWidgets()
+{
+    m_canvasPosLabel = new QLabel(tr("畫布：(—, —)"), this);
+    m_canvasPosLabel->setMinimumWidth(130);
+
+    m_pixelInfoLabel = new QLabel(tr("影像外 | 像素：(—, —) | RGB：(—, —, —)"), this);
+    m_pixelInfoLabel->setMinimumWidth(290);
+
+    statusBar()->addPermanentWidget(m_canvasPosLabel);
+    statusBar()->addPermanentWidget(m_pixelInfoLabel);
+}
+
+QRect MainWindow::currentDisplayedImageRect() const
+{
+    if (m_currentImage.isNull() || m_canvasLabel == nullptr) {
+        return QRect();
+    }
+
+    const int cellSize = 40;
+    const QPoint origin(20, 10);
+    const QSize displaySize(
+        m_currentImage.width() * cellSize,
+        m_currentImage.height() * cellSize
+        );
+    return QRect(origin, displaySize);
+}
+
+bool MainWindow::mapWidgetPosToImagePixel(const QPoint &widgetPos, QPoint &outImagePos) const
+{
+    const QRect imgRect = currentDisplayedImageRect();
+    if (!imgRect.isValid() || !imgRect.contains(widgetPos) || m_currentImage.isNull()) {
+        return false;
+    }
+
+    const double relX = static_cast<double>(widgetPos.x() - imgRect.left()) / static_cast<double>(imgRect.width());
+    const double relY = static_cast<double>(widgetPos.y() - imgRect.top()) / static_cast<double>(imgRect.height());
+
+    const int imgX = std::clamp(static_cast<int>(relX * m_currentImage.width()), 0, m_currentImage.width() - 1);
+    const int imgY = std::clamp(static_cast<int>(relY * m_currentImage.height()), 0, m_currentImage.height() - 1);
+
+    outImagePos = QPoint(imgX, imgY);
+    return true;
+}
+
+void MainWindow::updatePixelInfoAt(const QPoint &widgetPos, bool isClick)
+{
+    if (m_canvasPosLabel != nullptr) {
+        m_canvasPosLabel->setText(tr("畫布：(%1, %2)").arg(widgetPos.x()).arg(widgetPos.y()));
+    }
+
+    if (m_pixelInfoLabel == nullptr) {
+        return;
+    }
+
+    if (m_currentImage.isNull()) {
+        m_pixelInfoLabel->setText(tr("影像外 | 像素：(—, —) | RGB：(—, —, —)"));
+        return;
+    }
+
+    QPoint imgPos;
+    if (!mapWidgetPosToImagePixel(widgetPos, imgPos)) {
+        m_hasLockedPixel = false;
+        m_pixelInfoLabel->setText(tr("影像外 | 像素：(—, —) | RGB：(—, —, —)"));
+        return;
+    }
+
+    const QColor color = m_currentImage.pixelColor(imgPos);
+    const int grayValue = qGray(color.rgb());
+
+    if (isClick) {
+        m_hasLockedPixel = true;
+        m_lockedPixelPos = imgPos;
+    }
+
+    const QString lockPrefix = m_hasLockedPixel
+                                   ? tr("[鎖定 %1,%2] ").arg(m_lockedPixelPos.x()).arg(m_lockedPixelPos.y())
+                                   : QString();
+
+    m_pixelInfoLabel->setText(
+        tr("%1像素：(%2, %3) | Gray=%4 | RGB(%5,%6,%7)")
+            .arg(lockPrefix)
+            .arg(imgPos.x())
+            .arg(imgPos.y())
+            .arg(grayValue)
+            .arg(color.red())
+            .arg(color.green())
+            .arg(color.blue())
+        );
+}
+
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_canvasLabel && event != nullptr) {
+        switch (event->type()) {
+        case QEvent::MouseMove: {
+            auto *mouseEvent = static_cast<QMouseEvent *>(event);
+            const QPoint pos = mouseEvent->position().toPoint();
+            updatePixelInfoAt(pos, false);
+
+            const QString buttonState = (mouseEvent->buttons() & Qt::LeftButton)
+                                            ? tr("左鍵按住")
+                                            : tr("無按鍵");
+            statusBar()->showMessage(tr("日誌：move（%1） @ (%2, %3)").arg(buttonState).arg(pos.x()).arg(pos.y()));
+            break;
+        }
+        case QEvent::MouseButtonPress: {
+            auto *mouseEvent = static_cast<QMouseEvent *>(event);
+            const QPoint pos = mouseEvent->position().toPoint();
+            if (mouseEvent->button() == Qt::LeftButton) {
+                statusBar()->showMessage(tr("日誌：press（左鍵按住） @ (%1, %2)").arg(pos.x()).arg(pos.y()));
+                updatePixelInfoAt(pos, true);
+            }
+            break;
+        }
+        case QEvent::MouseButtonRelease: {
+            auto *mouseEvent = static_cast<QMouseEvent *>(event);
+            const QPoint pos = mouseEvent->position().toPoint();
+            if (mouseEvent->button() == Qt::LeftButton) {
+                updatePixelInfoAt(pos, false);
+                statusBar()->showMessage(tr("日誌：release（左鍵放開） @ (%1, %2)").arg(pos.x()).arg(pos.y()));
+            }
+            break;
+        }
+        case QEvent::Leave: {
+            m_hasLockedPixel = false;
+            if (m_canvasPosLabel != nullptr) {
+                m_canvasPosLabel->setText(tr("畫布：(—, —)"));
+            }
+            if (m_pixelInfoLabel != nullptr) {
+                m_pixelInfoLabel->setText(tr("影像外 | 像素：(—, —) | RGB：(—, —, —)"));
+            }
+            statusBar()->showMessage(tr("日誌：leave（影像外）"));
+            break;
+        }
+        default:
+            break;
+        }
+    }
+
+    return QMainWindow::eventFilter(watched, event);
 }
 
 void MainWindow::updateCanvasPixmap()
@@ -266,13 +325,13 @@ void MainWindow::updateCanvasPixmap()
         return;
     }
 
-    m_canvasLabel->setPixmap(
-        QPixmap::fromImage(m_currentImage).scaled(
-            targetSize,
-            Qt::KeepAspectRatio,
-            Qt::SmoothTransformation
-            )
-        );
+    QPixmap canvasPixmap(targetSize);
+    canvasPixmap.fill(palette().color(QPalette::Window));
+
+    const QRect targetRect = currentDisplayedImageRect();
+    QPainter painter(&canvasPixmap);
+    painter.drawPixmap(targetRect, QPixmap::fromImage(m_currentImage));
+    m_canvasLabel->setPixmap(canvasPixmap);
 }
 
 void MainWindow::updateActionStates()
@@ -381,6 +440,11 @@ void MainWindow::createActions()
     m_histogramAction->setStatusTip(tr("統計並顯示目前影像的灰階直方圖"));
     m_histogramAction->setIcon(style()->standardIcon(QStyle::SP_FileDialogDetailedView));
     connect(m_histogramAction, &QAction::triggered, this, &MainWindow::onHistogram);
+
+    m_customOriginAction = new QAction(tr("Origin Override (30, 10)"), this);
+    m_customOriginAction->setCheckable(true);
+    m_customOriginAction->setStatusTip(tr("切換顯示原點為 (30, 10) 以對齊滑鼠座標"));
+    connect(m_customOriginAction, &QAction::toggled, this, &MainWindow::onToggleCustomOrigin);
 }
 
 void MainWindow::createMenus()
@@ -404,6 +468,8 @@ void MainWindow::createMenus()
 
     m_editMenu = menuBar()->addMenu(tr("&Edit"));
     m_editMenu->addAction(m_resetAction);
+    m_editMenu->addSeparator();
+    m_editMenu->addAction(m_customOriginAction);
 }
 
 void MainWindow::createToolBars()
@@ -460,13 +526,7 @@ void MainWindow::syncHistogramDialog()
     }
 
     const HistogramStats stats = computeHistogram(m_currentImage, m_currentFilePath);
-    m_histogramDialog->updateHistogram(
-        stats.bins,
-        stats.totalPixels,
-        stats.maxBinCount,
-        stats.sourceTitle,
-        m_currentImage
-        );
+    m_histogramDialog->updateHistogram(stats.bins, stats.totalPixels, stats.maxBinCount, stats.sourceTitle);
 }
 
 void MainWindow::onOpen()
@@ -496,10 +556,12 @@ void MainWindow::onOpen()
     m_currentImage = loadedImage;
     m_currentFilePath = fileName;
     m_isModified = false;
+    m_hasLockedPixel = false;
 
     updateCanvasPixmap();
     updateActionStates();
     syncHistogramDialog();
+    m_pixelInfoLabel->setText(tr("影像外 | 像素：(—, —) | RGB：(—, —, —)"));
     statusBar()->showMessage(tr("已載入：%1").arg(fileName));
 }
 
@@ -543,6 +605,7 @@ void MainWindow::onFlipHorizontal()
 
     m_currentImage = m_currentImage.flipped(Qt::Horizontal);
     m_isModified = true;
+    m_hasLockedPixel = false;
     updateCanvasPixmap();
     updateActionStates();
     syncHistogramDialog();
@@ -557,6 +620,7 @@ void MainWindow::onFlipVertical()
 
     m_currentImage = m_currentImage.flipped(Qt::Vertical);
     m_isModified = true;
+    m_hasLockedPixel = false;
     updateCanvasPixmap();
     updateActionStates();
     syncHistogramDialog();
@@ -571,6 +635,7 @@ void MainWindow::onFlipBoth()
 
     m_currentImage = m_currentImage.flipped(Qt::Horizontal | Qt::Vertical);
     m_isModified = true;
+    m_hasLockedPixel = false;
     updateCanvasPixmap();
     updateActionStates();
     syncHistogramDialog();
@@ -587,6 +652,7 @@ void MainWindow::onRotateClockwise90()
     transform.rotate(90.0);
     m_currentImage = m_currentImage.transformed(transform, Qt::SmoothTransformation);
     m_isModified = true;
+    m_hasLockedPixel = false;
     updateCanvasPixmap();
     updateActionStates();
     syncHistogramDialog();
@@ -601,6 +667,7 @@ void MainWindow::onGrayscale()
 
     m_currentImage = m_currentImage.convertToFormat(QImage::Format_Grayscale8);
     m_isModified = true;
+    m_hasLockedPixel = false;
     updateCanvasPixmap();
     updateActionStates();
     syncHistogramDialog();
@@ -615,6 +682,7 @@ void MainWindow::onResetImage()
 
     m_currentImage = m_originalImage;
     m_isModified = false;
+    m_hasLockedPixel = false;
     updateCanvasPixmap();
     updateActionStates();
     syncHistogramDialog();
@@ -635,4 +703,17 @@ void MainWindow::onHistogram()
     m_histogramDialog->show();
     m_histogramDialog->raise();
     m_histogramDialog->activateWindow();
+}
+
+void MainWindow::onToggleCustomOrigin(bool checked)
+{
+    m_useCustomOrigin = checked;
+    m_hasLockedPixel = false;
+    updateCanvasPixmap();
+    m_pixelInfoLabel->setText(tr("影像外 | 像素：(—, —) | RGB：(—, —, —)"));
+    statusBar()->showMessage(
+        checked
+            ? tr("顯示原點已切換為 (%1, %2)").arg(m_customOrigin.x()).arg(m_customOrigin.y())
+            : tr("顯示原點已恢復為置中對齊")
+        );
 }

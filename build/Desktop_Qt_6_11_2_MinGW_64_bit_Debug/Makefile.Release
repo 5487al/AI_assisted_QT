@@ -322,6 +322,10 @@ release/moc_MainWindow.cpp: ../../MainWindow.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/qpicture.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/qtextdocument.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QImage \
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QDialog \
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qdialog.h \
+		C:/Qt/6.11.2/mingw_64/include/QtCore/QPoint \
+		C:/Qt/6.11.2/mingw_64/include/QtCore/QEvent \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QResizeEvent \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QCloseEvent \
 		release/moc_predefs.h \
@@ -560,6 +564,10 @@ release/main.o: ../../main.cpp ../../MainWindow.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/qpicture.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/qtextdocument.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QImage \
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QDialog \
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qdialog.h \
+		C:/Qt/6.11.2/mingw_64/include/QtCore/QPoint \
+		C:/Qt/6.11.2/mingw_64/include/QtCore/QEvent \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QResizeEvent \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QCloseEvent \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QApplication \
@@ -780,6 +788,10 @@ release/MainWindow.o: ../../MainWindow.cpp ../../MainWindow.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/qpicture.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/qtextdocument.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QImage \
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QDialog \
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qdialog.h \
+		C:/Qt/6.11.2/mingw_64/include/QtCore/QPoint \
+		C:/Qt/6.11.2/mingw_64/include/QtCore/QEvent \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QResizeEvent \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QCloseEvent \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QMenuBar \
@@ -796,11 +808,21 @@ release/MainWindow.o: ../../MainWindow.cpp ../../MainWindow.h \
 		C:/Qt/6.11.2/mingw_64/include/QtCore/qfile.h \
 		C:/Qt/6.11.2/mingw_64/include/QtCore/qfileinfo.h \
 		C:/Qt/6.11.2/mingw_64/include/QtCore/qtimezone.h \
-		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qdialog.h \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QMessageBox \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qmessagebox.h \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qdialogbuttonbox.h \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QPixmap \
+		C:/Qt/6.11.2/mingw_64/include/QtGui/QPainter \
+		C:/Qt/6.11.2/mingw_64/include/QtGui/qpainter.h \
+		C:/Qt/6.11.2/mingw_64/include/QtGui/qtextoption.h \
+		C:/Qt/6.11.2/mingw_64/include/QtGui/qpen.h \
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QVBoxLayout \
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qboxlayout.h \
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qlayout.h \
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qlayoutitem.h \
+		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qgridlayout.h \
+		C:/Qt/6.11.2/mingw_64/include/QtGui/QMouseEvent \
+		C:/Qt/6.11.2/mingw_64/include/QtGui/QColor \
 		C:/Qt/6.11.2/mingw_64/include/QtGui/QKeySequence \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/QStyle \
 		C:/Qt/6.11.2/mingw_64/include/QtWidgets/qstyle.h \
